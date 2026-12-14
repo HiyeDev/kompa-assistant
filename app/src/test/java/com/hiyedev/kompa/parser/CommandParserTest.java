@@ -59,6 +59,24 @@ public class CommandParserTest {
     }
 
     @Test
+    public void apuntaSinDecirLista() {
+        Command c = parse("apunta garrafa de agua");
+        assertEquals(Command.Type.ADD_ITEMS, c.type);
+        assertEquals(Arrays.asList("Garrafa de agua"), c.items);
+
+        c = parse("Añade también pan y una docena de huevos");
+        assertEquals(Command.Type.ADD_ITEMS, c.type);
+        assertEquals(Arrays.asList("Pan", "Docena de huevos"), c.items);
+    }
+
+    @Test
+    public void apuntaConFechaSigueSiendoEvento() {
+        assertEvent("apunta dentista el jueves a las 6", "Dentista",
+                LocalDate.of(2026, 12, 17), LocalTime.of(18, 0));
+        assertEquals(Command.Type.MISSING_DATE, parse("apunta en la agenda revisión del coche").type);
+    }
+
+    @Test
     public void quitarDeLaLista() {
         Command c = parse("quita los huevos de la lista");
         assertEquals(Command.Type.REMOVE_ITEMS, c.type);

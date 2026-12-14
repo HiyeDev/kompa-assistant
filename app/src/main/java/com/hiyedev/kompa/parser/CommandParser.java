@@ -77,6 +77,8 @@ public final class CommandParser {
     private static final Pattern ADD_3 = p("^(?:hay que comprar|tengo que comprar|necesito comprar|compra|comprar"
             + "|se ha acabado|se han acabado|se acabo|se acabaron|nos falta|nos faltan|no queda|no quedan|falta|faltan) (.+)$");
     private static final Pattern ADD_4 = p("^lista(?: de la compra)?:? (.+)$");
+    /** Solo se usa si la frase no es un evento (sin fecha, hora ni "agenda"). */
+    private static final Pattern ADD_BARE = p("^" + ADD_VERBS + "(?: tambien)? (.+)$");
 
     private static final Pattern ITEM_SPLIT = Pattern.compile("\\s*,\\s*|\\s+y\\s+|\\s+e\\s+", FLAGS);
     private static final Pattern ARTICLE = p("^(?:el|la|los|las|un|una|unos|unas|algo de|un poco de|mas|tambien)\\s+");
@@ -110,7 +112,7 @@ public final class CommandParser {
     private static final Pattern EVENT_HINT = p("\\b(?:agenda|agendame|agendar|recuerdame|avisame|cita|evento|reunion|recordatorio)\\b");
     private static final Pattern IN_AGENDA = p("\\s(?:en|a) (?:la|mi) agenda\\b");
     private static final Pattern LEAD = p("^(?:(?:agendame|agendar|agenda|apuntame|apunta|anotame|anota|ponme|pon|añademe|añade|meteme|mete|creame|crea|guardame|guarda)\\s+)?(?:en|a) (?:la|mi) agenda\\b"
-            + "|^(?:agendame|agendar|agenda|recuerdame|avisame|ponme|creame|crea|guardame|apuntame|anotame|tengo|hay"
+            + "|^(?:agendame|agendar|agenda|recuerdame|avisame|ponme|pon|creame|crea|guardame|guarda|apuntame|apunta|anotame|anota|añademe|añade|tengo|hay"
             + "|que|de|para|un|una|el|la|los|las|y|evento|recordatorio)\\b");
     private static final Pattern TRAIL = p("\\s+(?:el|la|los|las|a|para|de|y|que|en|sobre|hacia|desde|con|por|tengo)$");
 
@@ -138,7 +140,17 @@ public final class CommandParser {
 
         Command list = parseList(s, raw);
         if (list != null) return list;
-        return parseEvent(s, raw, now);
+
+        Command event = parseEvent(s, raw, now);
+        if (event.type == Command.Type.UNKNOWN) {
+            // "apunta garrafa de agua": verbo de apuntar sin fecha, hora ni agenda → a la lista.
+            Matcher m = ADD_BARE.matcher(s);
+            if (m.matches()) {
+                List<String> items = splitItems(m.group(1));
+                if (!items.isEmpty()) return Command.items(Command.Type.ADD_ITEMS, items, raw);
+            }
+        }
+        return event;
     }
 
     // =====================================================================
